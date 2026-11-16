@@ -1,0 +1,57 @@
+{
+  "name": "@request-shield/server",
+  "version": "0.1.0",
+  "description": "Verify request-shield signatures on Node, Express, Bun, Deno and Cloudflare Workers. Rejects replayed, tampered and unsigned requests.",
+  "keywords": [
+    "express",
+    "middleware",
+    "cloudflare-workers",
+    "bun",
+    "deno",
+    "api-security",
+    "request-signing",
+    "anti-replay"
+  ],
+  "author": "karammm",
+  "license": "MIT",
+  "homepage": "https://github.com/karammm/request-shield#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karammm/request-shield.git",
+    "directory": "packages/server"
+  },
+  "bugs": {
+    "url": "https://github.com/karammm/request-shield/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./express": {
+      "types": "./dist/express.d.ts",
+      "import": "./dist/express.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@request-shield/core": "^0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

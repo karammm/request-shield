@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const ORDER = ['core', 'angular', 'react'];
+const ORDER = ['core', 'server', 'angular', 'react'];
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const passThrough = args.filter((a) => a.startsWith('--otp=') || a === '--provenance' || a.startsWith('--tag='));

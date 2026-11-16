@@ -1,7 +1,7 @@
 {
   "name": "@request-shield/angular",
   "version": "0.1.0",
-  "description": "Angular HttpClient interceptor for request-shield.",
+  "description": "Angular HttpClient interceptor that signs every API request, so copied requests replayed from cURL/Postman are rejected.",
   "keywords": [
     "angular",
     "http-interceptor",

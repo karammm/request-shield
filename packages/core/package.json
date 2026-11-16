@@ -1,7 +1,7 @@
 {
   "name": "@request-shield/core",
   "version": "0.1.0",
-  "description": "Signs API requests with a non-extractable WebCrypto key so they can't be replayed or forged from curl/Postman.",
+  "description": "Stop API requests from being replayed or forged with cURL/Postman: signs every request with a browser key that cannot be exported. Works with fetch and axios.",
   "keywords": [
     "webcrypto",
     "request-signing",

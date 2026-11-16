@@ -3,6 +3,8 @@
 Signs your API requests with a **non-exportable WebCrypto key** so they can't be replayed, tampered with,
 or forged from cURL/Postman. Framework-agnostic: includes a signed `fetch` and an axios adapter.
 
+**[Live demo](https://karammm.github.io/request-shield/)**: copy a signed request into cURL and watch it get rejected.
+
 ```bash
 npm install @request-shield/core
 ```

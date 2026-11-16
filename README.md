@@ -1,5 +1,7 @@
 # request-shield
 
+**[▶ Live demo](https://karammm.github.io/request-shield/)**: send a request, then try to replay, edit or forge it.
+
 Your API only accepts requests that come from **your** Angular or React app. If someone copies the
 headers into cURL or Postman, the request is rejected. A spoofed `User-Agent` or `X-Client-Type` makes no difference.
 
@@ -7,6 +9,7 @@ headers into cURL or Postman, the request is rejected. A spoofed `User-Agent` or
 npm install @request-shield/angular   # Angular
 npm install @request-shield/react     # React
 npm install @request-shield/core      # anything else (fetch / axios)
+npm install @request-shield/server    # Node / Express / Bun / Deno / Workers backend
 go get github.com/karammm/request-shield/server/go   # Go backend
 ```
 
@@ -15,6 +18,7 @@ go get github.com/karammm/request-shield/server/go   # Go backend
 | `@request-shield/core` | Framework-agnostic client: key management, signing, `fetch` wrapper, axios adapter |
 | `@request-shield/angular` | `provideRequestShield()` + `requestShieldInterceptor` for `HttpClient` |
 | `@request-shield/react` | `<RequestShieldProvider>`, `useShieldFetch()`, `useShieldClient()` |
+| `@request-shield/server` | Verifier for Node 20+, Express, Bun, Deno and Cloudflare Workers |
 | `server/go` | Go `net/http` middleware that verifies everything (`github.com/karammm/request-shield/server/go`) |
 
 ## Why headers alone can't work
@@ -125,6 +129,22 @@ mux.Handle("/api/", sh.Middleware(apiRouter))
 **Multiple server instances:** the default `MemoryStore` is per-process. Implement `shield.Store` on
 Redis (`SET key 1 NX EX <ttl>` for nonces) so every instance shares sessions and used nonces.
 
+## Node / Express / Workers server
+
+```ts
+import { createShieldServer, turnstileVerifier } from '@request-shield/server';
+import { expressShield } from '@request-shield/server/express';
+
+const shield = expressShield(createShieldServer({
+  allowedOrigins: ['https://app.example.com'],
+  verifyAttestation: turnstileVerifier({ secret: process.env.TURNSTILE_SECRET! }),
+}));
+app.post('/shield/register', shield.register);
+app.use('/api', shield.protect);   // before express.json(); it parses JSON for you
+```
+On Workers, Bun or Deno, call `shield.register(request)` and `shield.verify(request)` directly. See
+[packages/server](packages/server/README.md).
+
 ## Turnstile (the bot check at registration)
 
 Turnstile is free and usually invisible. It's what stops scripts from registering their own key.
@@ -153,9 +173,13 @@ npm test          # builds packages, runs Go unit tests, then e2e (real JS clien
 cd server/go && SHIELD_DEV=1 go run ./example     # try it locally on :8787
 ```
 
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md).
+
 ## Releasing
 
-All three npm packages share one version.
+All npm packages share one version.
 
 1. Bump `version` in `packages/*/package.json` and the `@request-shield/core` dependency range (`^x.y.z`)
    in `angular` and `react`. Run `npm install` to refresh the lockfile.

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>request-shield demo</title>
+  <meta name="description" content="Live demo: API requests signed with a browser key that cannot be exported. Copy one into cURL or Postman and the server rejects it." />
+  <meta property="og:title" content="request-shield: requests that can't be replayed from cURL" />
+  <meta property="og:description" content="Signs every API request from your Angular or React app with a browser key that can't be exported. Copied, replayed or edited requests are rejected." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%234f46e5'/><path d='m11 16 3.5 3.5L21 13' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="stylesheet" href="./demo.css" />
+  <script type="importmap">
+    { "imports": {
+        "@request-shield/core": "./lib/core/index.js",
+        "@request-shield/server": "./lib/server/index.js"
+    } }
+  </script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">request-shield · live demo</p>
+      <h1>API requests that can't be replayed from cURL or Postman</h1>
+      <p class="lede">
+        Changing headers like <code>User-Agent</code> or <code>X-Client-Type</code> proves nothing, because anyone can fake them.
+        request-shield signs every request from your Angular or React app with a key the browser won't let anyone export,
+        and your server rejects anything it didn't sign.
+      </p>
+      <div class="install">
+        <code>npm install @request-shield/angular</code>
+        <code>npm install @request-shield/react</code>
+      </div>
+      <nav class="links">
+        <a href="https://github.com/karammm/request-shield">GitHub</a>
+        <a href="https://www.npmjs.com/org/request-shield">npm</a>
+        <a href="https://github.com/karammm/request-shield#readme">Docs</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="steps" aria-label="How it works">
+      <div class="step">
+        <span class="num">1</span>
+        <h3>The browser makes a key</h3>
+        <p>On load, your app creates a key pair with WebCrypto. The private key is non-exportable, so not even DevTools can read it.</p>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <h3>The server checks it's really your app</h3>
+        <p>The public key is registered once. The server checks the browser <code>Origin</code> and a bot check (Cloudflare Turnstile).</p>
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <h3>Every request is signed</h3>
+        <p>Method, path, body, timestamp and a one-time nonce are signed. Change anything, or send it twice, and it's rejected.</p>
+      </div>
+    </section>
+
+    <section class="lab">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Your app</h2>
+          <span class="tag tag-good">browser</span>
+        </div>
+        <p class="hint">A normal request from your frontend. The interceptor signs it automatically.</p>
+        <form id="transfer" class="form">
+          <label>To <input name="to" value="alice" autocomplete="off" /></label>
+          <label>Amount <input name="amount" type="number" value="100" min="1" /></label>
+          <button type="submit" class="btn btn-primary">Send transfer</button>
+        </form>
+        <div id="app-result" class="result" hidden></div>
+        <details id="signed-box" class="signed" hidden>
+          <summary>Headers the interceptor added</summary>
+          <pre id="signed-headers"></pre>
+        </details>
+      </div>
+
+      <div class="panel panel-attacker">
+        <div class="panel-head">
+          <h2>Attacker</h2>
+          <span class="tag tag-bad">cURL / Postman</span>
+        </div>
+        <p class="hint">They opened DevTools and used <em>Copy as cURL</em> on your request:</p>
+        <pre id="curl" class="curl">Send a transfer from the app first →</pre>
+        <div class="attacks" id="attacks">
+          <button class="attack" data-attack="replay" disabled>
+            <strong>Replay it exactly</strong><span>Same headers, same body</span>
+          </button>
+          <button class="attack" data-attack="tamper" disabled>
+            <strong>Change amount to 10,000</strong><span>Edit the body, keep the signature</span>
+          </button>
+          <button class="attack" data-attack="late" disabled>
+            <strong>Send it 2 minutes later</strong><span>Before the server has seen it</span>
+          </button>
+          <button class="attack" data-attack="curl-ua" disabled>
+            <strong>Send from a script</strong><span>Script's own User-Agent</span>
+          </button>
+          <button class="attack" data-attack="forge" disabled>
+            <strong>Sign it with their own key</strong><span>Valid-looking signature</span>
+          </button>
+          <button class="attack" data-attack="unsigned">
+            <strong>Plain request, no signature</strong><span>Like your old header check</span>
+          </button>
+          <button class="attack" data-attack="register">
+            <strong>Register their own key</strong><span>From a script, outside the browser</span>
+          </button>
+          <button class="attack" data-attack="export">
+            <strong>Steal the private key</strong><span>Export it from the page</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="log-section">
+      <div class="log-head">
+        <h2>Server log</h2>
+        <button id="reset" class="btn btn-ghost">Reset demo</button>
+      </div>
+      <table class="log">
+        <thead><tr><th>From</th><th>Request</th><th>Result</th><th>Why</th></tr></thead>
+        <tbody id="log"><tr class="empty"><td colspan="4">No requests yet.</td></tr></tbody>
+      </table>
+      <p class="note">
+        In this demo, the server runs inside this page so you can see both sides.
+        In production, it's your backend: the Go middleware or <code>@request-shield/server</code> for Node/Express, Bun, Deno and Workers.
+        The demo skips the Turnstile bot check.
+      </p>
+    </section>
+
+    <section class="honest">
+      <h2>What it doesn't stop</h2>
+      <ul>
+        <li><strong>Automated real browsers</strong> (Puppeteer/Playwright) running your actual app can still sign requests. Turnstile makes this expensive; add rate limiting.</li>
+        <li><strong>Users acting through your own app.</strong> That's normal use. Authorization still belongs on the server.</li>
+        <li><strong>It isn't login.</strong> It proves <em>which client</em> sent the request, not <em>which user</em>. Keep your JWT/session auth.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    MIT · <a href="https://github.com/karammm/request-shield">karammm/request-shield</a>
+  </footer>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

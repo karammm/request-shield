@@ -1,7 +1,7 @@
 {
   "name": "@request-shield/react",
   "version": "0.1.0",
-  "description": "React provider + hooks for request-shield.",
+  "description": "React provider and useShieldFetch hook that sign every API request, so copied requests replayed from cURL/Postman are rejected.",
   "keywords": [
     "react",
     "hooks",
