@@ -26,6 +26,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go/go.mod
+          cache: false # no Go dependencies, so no go.sum
       - run: npm install -g npm@11
       - run: npm ci
       - name: Tag matches package version
