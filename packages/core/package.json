@@ -1,0 +1,13 @@
+{
+  "name": "@request-shield/core",
+  "version": "0.1.0",
+  "description": "Signs API requests with a non-extractable WebCrypto key so they can't be replayed or forged from curl/Postman.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": { "build": "tsc -p tsconfig.json" }
+}

@@ -1,0 +1,153 @@
+# request-shield
+
+Your API only accepts requests that come from **your** Angular or React app. If someone copies the
+headers into cURL or Postman, the request is rejected. A spoofed `User-Agent` or `X-Client-Type` makes no difference.
+
+| Package | What it is |
+|---|---|
+| `@request-shield/core` | Framework-agnostic client: key management, signing, `fetch` wrapper, axios adapter |
+| `@request-shield/angular` | `provideRequestShield()` + `requestShieldInterceptor` for `HttpClient` |
+| `@request-shield/react` | `<RequestShieldProvider>`, `useShieldFetch()`, `useShieldClient()` |
+| `server/go` | Go `net/http` middleware that verifies everything (`github.com/karammm/request-shield/server/go`) |
+
+## Why headers alone can't work
+
+Every header (`User-Agent`, `X-Client-Type`, `Origin`) is plain text that cURL can set to anything.
+The check has to depend on a **secret the attacker can't get**. A plain secret embedded in your JS bundle
+doesn't count, because anyone can read the bundle.
+
+## How it works
+
+```
+Browser (Angular/React)                                Go API
+───────────────────────                                ──────
+1. crypto.subtle.generateKey(P-256, extractable:false)
+   private key never leaves the browser's key store
+2. POST /shield/register  { publicKey, turnstileToken } ──►  check Origin allowlist
+                                                            verify Turnstile (bot check)
+                          ◄── { sessionId, expiresAt }      store sessionId → publicKey
+3. Every API call:
+   sign( METHOD \n path?query \n timestamp \n nonce \n sha256(body) )
+   X-Shield-Session / -Timestamp / -Nonce / -Signature ──►  session exists & not expired?
+                                                            same User-Agent as registration?
+                                                            timestamp within ±60s?
+                                                            signature valid for this session's key?
+                                                            nonce never seen before?
+```
+
+What an attacker gets when they open DevTools and copy a request into Postman:
+
+| Attack | Result |
+|---|---|
+| Send the copied request again | ❌ `replay`. Each nonce works once |
+| Change the body, path, query or method | ❌ `signature` |
+| Send it 2 minutes later | ❌ `skew` |
+| Send it from cURL (different User-Agent) | ❌ `session` |
+| Make a brand-new request | ❌ Can't sign it. The private key is `extractable: false` and can't be exported |
+| Register their own key from a script | ❌ No browser `Origin`, and no valid Turnstile token |
+
+### What it does NOT stop (be honest with yourself)
+
+Nothing running in a browser is 100% unforgeable. The browser belongs to the user, not to you.
+- **Headless browsers (Puppeteer/Playwright)** that run your real app can sign requests. Turnstile
+  makes this costly but not impossible. Add **rate limiting** per session/user/IP.
+- **Someone driving their own logged-in browser** (console, extensions) can call your API through your app.
+  That's the same as clicking buttons. Authorization still has to be enforced server-side.
+- **This is not authentication.** It proves *which client* sent the request, not *which user*. Keep your
+  JWT/session auth for that.
+- **Mobile apps:** use Apple **App Attest** / Google **Play Integrity** as the `VerifyAttestation` for
+  `platform: "ios" | "android"`. The signing protocol is the same.
+
+## Angular
+
+```ts
+// app.config.ts
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideRequestShield, requestShieldInterceptor } from '@request-shield/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRequestShield({
+      apiBase: environment.apiUrl,                 // only this origin gets signed
+      getAttestationToken: () => getTurnstileToken(), // see "Turnstile" below
+    }),
+    provideHttpClient(withInterceptors([requestShieldInterceptor])),
+  ],
+};
+```
+Your services keep using `HttpClient` as they do now. Nothing else changes.
+
+## React
+
+```tsx
+import { RequestShieldProvider, ShieldClient, useShieldFetch } from '@request-shield/react';
+
+const shield = new ShieldClient({ apiBase: import.meta.env.VITE_API_URL, getAttestationToken: getTurnstileToken });
+
+root.render(<RequestShieldProvider client={shield}><App /></RequestShieldProvider>);
+
+function Orders() {
+  const fetch = useShieldFetch();          // drop-in signed fetch
+  useEffect(() => { fetch(`${API}/api/orders`).then(r => r.json()).then(setOrders); }, [fetch]);
+}
+```
+
+With **axios** (works in Angular too):
+```ts
+import axios from 'axios';
+import { attachShieldToAxios } from '@request-shield/core';
+export const api = axios.create({ baseURL: API });
+attachShieldToAxios(api, shield, axios.getAdapter);
+```
+
+## Go server
+
+```go
+sh, err := shield.New(shield.Config{
+    AllowedOrigins:    []string{"https://app.example.com"},
+    VerifyAttestation: (&shield.Turnstile{Secret: os.Getenv("TURNSTILE_SECRET")}).Verify,
+})
+mux.Handle("/shield/register", sh.RegisterHandler())
+mux.Handle("/api/", sh.Middleware(apiRouter))
+// in handlers: sess, _ := shield.SessionFromContext(r.Context())
+```
+
+**CORS:** allow the request headers in `shield.RequestHeaders` and expose `X-Shield-Error`
+(so the client can auto-recover). See `server/go/example/main.go`.
+
+**Multiple server instances:** the default `MemoryStore` is per-process. Implement `shield.Store` on
+Redis (`SET key 1 NX EX <ttl>` for nonces) so every instance shares sessions and used nonces.
+
+## Turnstile (the bot check at registration)
+
+Turnstile is free and usually invisible. It's what stops scripts from registering their own key.
+1. Create a widget at Cloudflare → Turnstile and get a **site key** (frontend) and **secret** (backend).
+2. Load `https://challenges.cloudflare.com/turnstile/v0/api.js` and implement `getTurnstileToken()`
+   so it renders/executes the widget and resolves with the token.
+3. Pass the secret to `shield.Turnstile`.
+
+`VerifyAttestation` is pluggable, so reCAPTCHA Enterprise, hCaptcha and others work too. `shield.New`
+refuses to start without one unless you set `AllowNoAttestation` (local dev only).
+
+## Limitations
+
+- Request bodies must be JSON/text, bytes, `Blob` or `URLSearchParams`. **`FormData` (multipart file
+  uploads) can't be signed**, because the browser generates the multipart boundary. Upload via a separate
+  endpoint, or send the file as a `Blob`/`ArrayBuffer`.
+- Requires a secure context (https, or `localhost` in dev) for WebCrypto.
+- If a proxy rewrites paths before the Go server, set `Config.CanonicalPath`.
+
+## Develop
+
+```bash
+npm install
+npm test          # builds packages, runs Go unit tests, then e2e (real JS client ↔ real Go server,
+                  # plus Angular HttpClient through the interceptor)
+cd server/go && SHIELD_DEV=1 go run ./example     # try it locally on :8787
+```
+
+## Publishing (later)
+
+Right now these are npm workspaces, and your apps can use them via `npm pack` or a git dependency.
+When you want them on npm, create the `@request-shield` org (or rename the scope), then
+`npm run build && npm publish -w packages/core -w packages/angular -w packages/react --access public`.
