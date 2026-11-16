@@ -3,6 +3,13 @@
 Your API only accepts requests that come from **your** Angular or React app. If someone copies the
 headers into cURL or Postman, the request is rejected. A spoofed `User-Agent` or `X-Client-Type` makes no difference.
 
+```bash
+npm install @request-shield/angular   # Angular
+npm install @request-shield/react     # React
+npm install @request-shield/core      # anything else (fetch / axios)
+go get github.com/karammm/request-shield/server/go   # Go backend
+```
+
 | Package | What it is |
 |---|---|
 | `@request-shield/core` | Framework-agnostic client: key management, signing, `fetch` wrapper, axios adapter |
@@ -146,8 +153,15 @@ npm test          # builds packages, runs Go unit tests, then e2e (real JS clien
 cd server/go && SHIELD_DEV=1 go run ./example     # try it locally on :8787
 ```
 
-## Publishing (later)
+## Releasing
 
-Right now these are npm workspaces, and your apps can use them via `npm pack` or a git dependency.
-When you want them on npm, create the `@request-shield` org (or rename the scope), then
-`npm run build && npm publish -w packages/core -w packages/angular -w packages/react --access public`.
+All three npm packages share one version.
+
+1. Bump `version` in `packages/*/package.json` and the `@request-shield/core` dependency range (`^x.y.z`)
+   in `angular` and `react`. Run `npm install` to refresh the lockfile.
+2. Commit, push, and wait for CI to pass.
+3. `git tag vX.Y.Z && git push origin vX.Y.Z`. The **Release (npm)** workflow tests and publishes every
+   package with provenance through npm trusted publishing. No npm token is stored in GitHub.
+
+A brand-new package's first version must be published by hand (`npm run publish:npm`) before CI can publish it.
+After that, add its trusted publisher on npmjs.com.

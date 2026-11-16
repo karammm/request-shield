@@ -2,14 +2,50 @@
   "name": "@request-shield/angular",
   "version": "0.1.0",
   "description": "Angular HttpClient interceptor for request-shield.",
+  "keywords": [
+    "angular",
+    "http-interceptor",
+    "api-security",
+    "request-signing"
+  ],
+  "author": "karammm",
   "license": "MIT",
+  "homepage": "https://github.com/karammm/request-shield#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karammm/request-shield.git",
+    "directory": "packages/angular"
+  },
+  "bugs": {
+    "url": "https://github.com/karammm/request-shield/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
-  "scripts": { "build": "tsc -p tsconfig.json" },
-  "dependencies": { "@request-shield/core": "0.1.0" },
-  "peerDependencies": { "@angular/common": ">=16", "@angular/core": ">=16", "rxjs": ">=7" }
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@request-shield/core": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@angular/common": ">=16",
+    "@angular/core": ">=16",
+    "rxjs": ">=7"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

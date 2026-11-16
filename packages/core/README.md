@@ -1,0 +1,34 @@
+# @request-shield/core
+
+Signs your API requests with a **non-exportable WebCrypto key** so they can't be replayed, tampered with,
+or forged from cURL/Postman. Framework-agnostic: includes a signed `fetch` and an axios adapter.
+
+```bash
+npm install @request-shield/core
+```
+
+```ts
+import { ShieldClient, createShieldFetch, attachShieldToAxios } from '@request-shield/core';
+
+const shield = new ShieldClient({
+  apiBase: 'https://api.example.com',
+  getAttestationToken: () => getTurnstileToken(), // bot check at registration
+});
+
+// fetch
+const signedFetch = createShieldFetch(shield);
+await signedFetch('https://api.example.com/api/orders');
+
+// or axios
+import axios from 'axios';
+const api = axios.create({ baseURL: 'https://api.example.com' });
+attachShieldToAxios(api, shield, axios.getAdapter);
+```
+
+Your server must verify the signatures. A ready-made Go middleware is included:
+`go get github.com/karammm/request-shield/server/go`.
+
+Using a framework? See [`@request-shield/angular`](https://www.npmjs.com/package/@request-shield/angular) and
+[`@request-shield/react`](https://www.npmjs.com/package/@request-shield/react).
+
+How it works, what it does and doesn't protect against, and server setup: [full documentation](https://github.com/karammm/request-shield#readme).

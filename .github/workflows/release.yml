@@ -1,0 +1,38 @@
+name: Release (npm)
+
+# Push a tag like v0.2.0 to publish every @request-shield/* package.
+# Uses npm trusted publishing (OIDC): no npm token is stored in GitHub. Each package must have this
+# workflow configured as its trusted publisher on npmjs.com (package Settings -> Trusted publishing).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          # No `registry-url`: it injects a placeholder NODE_AUTH_TOKEN that npm would use instead of OIDC.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go/go.mod
+      - run: npm install -g npm@11
+      - run: npm ci
+      - name: Tag matches package version
+        run: |
+          v=$(node -p "require('./packages/core/package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$v" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match package version v$v"; exit 1
+          fi
+      - run: npm test
+      - run: node scripts/publish-npm.mjs --provenance

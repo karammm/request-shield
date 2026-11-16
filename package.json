@@ -11,7 +11,9 @@
     "build": "npm run build -w @request-shield/core && npm run build -w @request-shield/angular -w @request-shield/react",
     "test:go": "cd server/go && go test ./...",
     "test:e2e": "node tests/e2e.mjs && node tests/angular.e2e.mjs",
-    "test": "npm run build && npm run test:go && npm run test:e2e"
+    "test": "npm run build && npm run test:go && npm run test:e2e",
+    "publish:dry": "npm run build && node scripts/publish-npm.mjs --dry-run",
+    "publish:npm": "npm run build && node scripts/publish-npm.mjs"
   },
   "devDependencies": {
     "@angular/common": "^22.2.6",

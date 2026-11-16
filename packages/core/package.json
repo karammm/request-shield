@@ -2,12 +2,43 @@
   "name": "@request-shield/core",
   "version": "0.1.0",
   "description": "Signs API requests with a non-extractable WebCrypto key so they can't be replayed or forged from curl/Postman.",
+  "keywords": [
+    "webcrypto",
+    "request-signing",
+    "api-security",
+    "anti-replay",
+    "bot-protection"
+  ],
+  "author": "karammm",
   "license": "MIT",
+  "homepage": "https://github.com/karammm/request-shield#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karammm/request-shield.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/karammm/request-shield/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
-  "scripts": { "build": "tsc -p tsconfig.json" }
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

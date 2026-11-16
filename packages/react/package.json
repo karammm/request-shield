@@ -2,14 +2,48 @@
   "name": "@request-shield/react",
   "version": "0.1.0",
   "description": "React provider + hooks for request-shield.",
+  "keywords": [
+    "react",
+    "hooks",
+    "api-security",
+    "request-signing"
+  ],
+  "author": "karammm",
   "license": "MIT",
+  "homepage": "https://github.com/karammm/request-shield#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karammm/request-shield.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/karammm/request-shield/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
-  "scripts": { "build": "tsc -p tsconfig.json" },
-  "dependencies": { "@request-shield/core": "0.1.0" },
-  "peerDependencies": { "react": ">=17" }
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@request-shield/core": "^0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=17"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
