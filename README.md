@@ -10,7 +10,7 @@ npm install @request-shield/angular   # Angular
 npm install @request-shield/react     # React
 npm install @request-shield/core      # anything else (fetch / axios)
 npm install @request-shield/server    # Node / Express / Bun / Deno / Workers backend
-go get github.com/karammm/request-shield/server/go   # Go backend
+go get github.com/karammm/request-shield/server/go@latest   # Go backend
 ```
 
 | Package | What it is |
@@ -74,13 +74,13 @@ Nothing running in a browser is 100% unforgeable. The browser belongs to the use
 ```ts
 // app.config.ts
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRequestShield, requestShieldInterceptor } from '@request-shield/angular';
+import { provideRequestShield, requestShieldInterceptor, createTurnstileTokenProvider } from '@request-shield/angular';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRequestShield({
-      apiBase: environment.apiUrl,                 // only this origin gets signed
-      getAttestationToken: () => getTurnstileToken(), // see "Turnstile" below
+      apiBase: environment.apiUrl, // only this origin gets signed
+      getAttestationToken: createTurnstileTokenProvider({ siteKey: environment.turnstileSiteKey }),
     }),
     provideHttpClient(withInterceptors([requestShieldInterceptor])),
   ],
@@ -91,9 +91,12 @@ Your services keep using `HttpClient` as they do now. Nothing else changes.
 ## React
 
 ```tsx
-import { RequestShieldProvider, ShieldClient, useShieldFetch } from '@request-shield/react';
+import { RequestShieldProvider, ShieldClient, useShieldFetch, createTurnstileTokenProvider } from '@request-shield/react';
 
-const shield = new ShieldClient({ apiBase: import.meta.env.VITE_API_URL, getAttestationToken: getTurnstileToken });
+const shield = new ShieldClient({
+  apiBase: import.meta.env.VITE_API_URL,
+  getAttestationToken: createTurnstileTokenProvider({ siteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY }),
+});
 
 root.render(<RequestShieldProvider client={shield}><App /></RequestShieldProvider>);
 
@@ -123,11 +126,18 @@ mux.Handle("/api/", sh.Middleware(apiRouter))
 // in handlers: sess, _ := shield.SessionFromContext(r.Context())
 ```
 
-**CORS:** allow the request headers in `shield.RequestHeaders` and expose `X-Shield-Error`
-(so the client can auto-recover). See `server/go/example/main.go`.
+**CORS:** `shield.CORS` allows the `X-Shield-*` request headers and exposes `X-Shield-Error`, so the
+client can recover automatically:
+```go
+handler := shield.CORS(shield.CORSOptions{AllowedOrigins: origins})(mux)
+```
 
-**Multiple server instances:** the default `MemoryStore` is per-process. Implement `shield.Store` on
-Redis (`SET key 1 NX EX <ttl>` for nonces) so every instance shares sessions and used nonces.
+**Multiple server instances:** the default `MemoryStore` is per-process. Use Redis so every instance
+shares sessions and used nonces. It's a separate module, so the core stays dependency-free:
+```go
+// go get github.com/karammm/request-shield/server/go/redisstore@latest
+cfg.Store = redisstore.New(redis.NewClient(&redis.Options{Addr: "localhost:6379"}))
+```
 
 ## Node / Express / Workers server
 
@@ -145,13 +155,17 @@ app.use('/api', shield.protect);   // before express.json(); it parses JSON for 
 On Workers, Bun or Deno, call `shield.register(request)` and `shield.verify(request)` directly. See
 [packages/server](packages/server/README.md).
 
+- **CORS:** `app.use(expressCors({ allowedOrigins }))`, or wrap a Fetch handler with `withCors(handler, { allowedOrigins })`.
+- **Several instances:** `store: new RedisShieldStore(nodeRedis(client))` (or `ioredis(client)`) from `@request-shield/server/redis`.
+
 ## Turnstile (the bot check at registration)
 
 Turnstile is free and usually invisible. It's what stops scripts from registering their own key.
 1. Create a widget at Cloudflare → Turnstile and get a **site key** (frontend) and **secret** (backend).
-2. Load `https://challenges.cloudflare.com/turnstile/v0/api.js` and implement `getTurnstileToken()`
-   so it renders/executes the widget and resolves with the token.
-3. Pass the secret to `shield.Turnstile`.
+2. Frontend: `getAttestationToken: createTurnstileTokenProvider({ siteKey })`. It loads the script, renders an
+   invisible widget and gets a fresh token at each registration. If you use a Content-Security-Policy, allow
+   `https://challenges.cloudflare.com` in `script-src` and `frame-src`.
+3. Backend: Go `(&shield.Turnstile{Secret: secret}).Verify`, or Node `turnstileVerifier({ secret })`.
 
 `VerifyAttestation` is pluggable, so reCAPTCHA Enterprise, hCaptcha and others work too. `shield.New`
 refuses to start without one unless you set `AllowNoAttestation` (local dev only).
@@ -168,14 +182,15 @@ refuses to start without one unless you set `AllowNoAttestation` (local dev only
 
 ```bash
 npm install
-npm test          # builds packages, runs Go unit tests, then e2e (real JS client ↔ real Go server,
-                  # plus Angular HttpClient through the interceptor)
+npm test          # builds; Go tests (incl. Redis via miniredis); unit tests; shared test vectors
+                  # (JS ↔ Node ↔ Go); e2e: real client against the Go server, the Node/Express server,
+                  # and Angular HttpClient through the interceptor
 cd server/go && SHIELD_DEV=1 go run ./example     # try it locally on :8787
 ```
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md).
+See [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## Releasing
 
@@ -185,7 +200,9 @@ All npm packages share one version.
    in `angular` and `react`. Run `npm install` to refresh the lockfile.
 2. Commit, push, and wait for CI to pass.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`. The **Release (npm)** workflow tests and publishes every
-   package with provenance through npm trusted publishing. No npm token is stored in GitHub.
+   package with provenance through npm trusted publishing. No npm token is stored in GitHub. It also creates
+   the Go module tags `server/go/vX.Y.Z` and `server/go/redisstore/vX.Y.Z`, which Go needs because the
+   modules live in subfolders.
 
 A brand-new package's first version must be published by hand (`npm run publish:npm`) before CI can publish it.
 After that, add its trusted publisher on npmjs.com.

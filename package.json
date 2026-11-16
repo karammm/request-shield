@@ -10,12 +10,14 @@
   ],
   "scripts": {
     "build": "npm run build -w @request-shield/core && npm run build -w @request-shield/server -w @request-shield/angular -w @request-shield/react",
-    "test:go": "cd server/go && go test ./...",
+    "test:go": "cd server/go && go vet ./... && go test ./... && cd redisstore && go vet ./... && go test ./...",
     "test:e2e": "node tests/e2e.mjs && node tests/angular.e2e.mjs && node tests/node-server.e2e.mjs",
-    "test": "npm run build && npm run test:go && npm run test:e2e",
+    "test": "npm run build && npm run test:go && npm run test:unit && npm run test:e2e",
     "publish:dry": "npm run build && node scripts/publish-npm.mjs --dry-run",
     "publish:npm": "npm run build && node scripts/publish-npm.mjs",
-    "demo": "npm run build && node scripts/build-demo.mjs && npx --yes serve@14.2.4 _site -l 4173"
+    "demo": "npm run build && node scripts/build-demo.mjs && npx --yes serve@14.2.4 _site -l 4173",
+    "test:unit": "node tests/turnstile.test.mjs && node tests/server-extras.test.mjs && node tests/vectors.test.mjs && node tests/redis-real.test.mjs",
+    "vectors": "npm run build && node scripts/generate-vectors.mjs"
   },
   "devDependencies": {
     "@angular/common": "^22.2.6",
@@ -25,7 +27,9 @@
     "@types/react": "^19.3.0",
     "axios": "^1.21.1",
     "express": "^5.3.0",
+    "ioredis": "^6.0.0",
     "react": "^19.3.1",
+    "redis": "^6.3.1",
     "rxjs": "^7.8.2",
     "typescript": "^5.9.3"
   }

@@ -1,6 +1,6 @@
 {
   "name": "@request-shield/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Verify request-shield signatures on Node, Express, Bun, Deno and Cloudflare Workers. Rejects replayed, tampered and unsigned requests.",
   "keywords": [
     "express",
@@ -34,6 +34,10 @@
     "./express": {
       "types": "./dist/express.d.ts",
       "import": "./dist/express.js"
+    },
+    "./redis": {
+      "types": "./dist/redis.d.ts",
+      "import": "./dist/redis.js"
     }
   },
   "files": [
@@ -49,7 +53,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@request-shield/core": "^0.1.0"
+    "@request-shield/core": "^0.2.0"
   },
   "publishConfig": {
     "access": "public"

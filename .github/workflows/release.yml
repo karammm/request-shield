@@ -25,7 +25,7 @@ jobs:
           # No `registry-url`: it injects a placeholder NODE_AUTH_TOKEN that npm would use instead of OIDC.
       - uses: actions/setup-go@v5
         with:
-          go-version-file: server/go/go.mod
+          go-version-file: server/go/redisstore/go.mod # newest Go any module needs
           cache: false # no Go dependencies, so no go.sum
       - run: npm install -g npm@11
       - run: npm ci
@@ -37,3 +37,27 @@ jobs:
           fi
       - run: npm test
       - run: node scripts/publish-npm.mjs --provenance
+
+  # Go finds versions of modules in subfolders through tags prefixed with the folder path.
+  go-tags:
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag Go modules
+        run: |
+          for m in server/go server/go/redisstore; do
+            t="$m/${GITHUB_REF_NAME}"
+            if git ls-remote --exit-code --tags origin "refs/tags/$t" >/dev/null; then echo "$t exists"; continue; fi
+            git tag "$t" "$GITHUB_SHA"
+            git push origin "$t"
+            echo "pushed $t"
+          done
+      - name: Warm the Go module proxy
+        run: |
+          for m in server/go server/go/redisstore; do
+            curl -fsS "https://proxy.golang.org/github.com/karammm/request-shield/$m/@v/${GITHUB_REF_NAME}.info" || true; echo
+          done

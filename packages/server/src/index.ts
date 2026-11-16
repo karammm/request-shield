@@ -364,3 +364,5 @@ export function turnstileVerifier(options: {
     if (options.action && out.action !== options.action) throw new Error(`turnstile action "${out.action}" mismatch`);
   };
 }
+
+export { corsHeaders, withCors, type CorsOptions, type CorsResult } from './cors.js';

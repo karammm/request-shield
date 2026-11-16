@@ -10,7 +10,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"slices"
 	"strings"
 
 	shield "github.com/karammm/request-shield/server/go"
@@ -53,25 +52,7 @@ func main() {
 
 	addr := ":" + env("PORT", "8787")
 	log.Printf("listening on %s (origins %v)", addr, origins)
-	log.Fatal(http.ListenAndServe(addr, cors(origins, root)))
-}
-
-func cors(origins []string, next http.Handler) http.Handler {
-	allowHeaders := strings.Join(append([]string{"Content-Type", "Authorization"}, shield.RequestHeaders...), ", ")
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if o := r.Header.Get("Origin"); slices.Contains(origins, o) {
-			w.Header().Set("Access-Control-Allow-Origin", o)
-			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Headers", allowHeaders)
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			w.Header().Set("Access-Control-Expose-Headers", shield.HeaderError)
-		}
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	log.Fatal(http.ListenAndServe(addr, shield.CORS(shield.CORSOptions{AllowedOrigins: origins})(root)))
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

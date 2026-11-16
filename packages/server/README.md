@@ -43,7 +43,14 @@ export default {
 };
 ```
 
-Running more than one instance? Implement `ShieldStore` on Redis so all instances share sessions and used nonces.
+**CORS:** `app.use(expressCors({ allowedOrigins }))`, or wrap a Fetch handler: `withCors(handler, { allowedOrigins })`.
+The `X-Shield-*` headers are allowed and `X-Shield-Error` is exposed for you.
+
+**More than one instance:** share sessions and nonces through Redis:
+```ts
+import { RedisShieldStore, nodeRedis, ioredis } from '@request-shield/server/redis';
+createShieldServer({ store: new RedisShieldStore(nodeRedis(redisClient)), ... }); // or ioredis(client)
+```
 The client side is [`@request-shield/angular`](https://www.npmjs.com/package/@request-shield/angular),
 [`@request-shield/react`](https://www.npmjs.com/package/@request-shield/react) or
 [`@request-shield/core`](https://www.npmjs.com/package/@request-shield/core).

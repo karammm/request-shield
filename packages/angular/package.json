@@ -1,6 +1,6 @@
 {
   "name": "@request-shield/angular",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Angular HttpClient interceptor that signs every API request, so copied requests replayed from cURL/Postman are rejected.",
   "keywords": [
     "angular",
@@ -38,7 +38,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@request-shield/core": "^0.1.0"
+    "@request-shield/core": "^0.2.0"
   },
   "peerDependencies": {
     "@angular/common": ">=16",

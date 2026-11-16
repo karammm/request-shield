@@ -24,7 +24,7 @@ jobs:
           cache: npm
       - uses: actions/setup-go@v5
         with:
-          go-version-file: server/go/go.mod
+          go-version-file: server/go/redisstore/go.mod # newest Go any module needs
           cache: false # no Go dependencies, so no go.sum
       - run: npm ci
       - run: npm test

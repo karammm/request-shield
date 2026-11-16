@@ -10,11 +10,11 @@ npm install @request-shield/react
 ```
 
 ```tsx
-import { RequestShieldProvider, ShieldClient, useShieldFetch } from '@request-shield/react';
+import { RequestShieldProvider, ShieldClient, useShieldFetch, createTurnstileTokenProvider } from '@request-shield/react';
 
 const shield = new ShieldClient({
   apiBase: import.meta.env.VITE_API_URL,
-  getAttestationToken: () => getTurnstileToken(),
+  getAttestationToken: createTurnstileTokenProvider({ siteKey: TURNSTILE_SITE_KEY }),
 });
 
 root.render(<RequestShieldProvider client={shield}><App /></RequestShieldProvider>);
@@ -26,5 +26,5 @@ function Orders() {
 ```
 
 Using axios? `attachShieldToAxios(api, shield, axios.getAdapter)` (re-exported from this package).
-Your server must verify the signatures: `go get github.com/karammm/request-shield/server/go`.
+Your server must verify the signatures: [`@request-shield/server`](https://www.npmjs.com/package/@request-shield/server) (Node) or `go get github.com/karammm/request-shield/server/go@latest` (Go).
 [Full documentation](https://github.com/karammm/request-shield#readme).

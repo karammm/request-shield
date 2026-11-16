@@ -12,13 +12,13 @@ npm install @request-shield/angular
 ```ts
 // app.config.ts
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRequestShield, requestShieldInterceptor } from '@request-shield/angular';
+import { provideRequestShield, requestShieldInterceptor, createTurnstileTokenProvider } from '@request-shield/angular';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRequestShield({
       apiBase: environment.apiUrl,
-      getAttestationToken: () => getTurnstileToken(),
+      getAttestationToken: createTurnstileTokenProvider({ siteKey: TURNSTILE_SITE_KEY }),
     }),
     provideHttpClient(withInterceptors([requestShieldInterceptor])),
   ],
@@ -26,5 +26,5 @@ export const appConfig: ApplicationConfig = {
 ```
 
 Your services keep using `HttpClient` unchanged. Requires Angular 16+.
-Your server must verify the signatures: `go get github.com/karammm/request-shield/server/go`.
+Your server must verify the signatures: [`@request-shield/server`](https://www.npmjs.com/package/@request-shield/server) (Node) or `go get github.com/karammm/request-shield/server/go@latest` (Go).
 [Full documentation](https://github.com/karammm/request-shield#readme).

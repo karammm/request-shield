@@ -10,11 +10,11 @@ npm install @request-shield/core
 ```
 
 ```ts
-import { ShieldClient, createShieldFetch, attachShieldToAxios } from '@request-shield/core';
+import { ShieldClient, createShieldFetch, attachShieldToAxios, createTurnstileTokenProvider } from '@request-shield/core';
 
 const shield = new ShieldClient({
   apiBase: 'https://api.example.com',
-  getAttestationToken: () => getTurnstileToken(), // bot check at registration
+  getAttestationToken: createTurnstileTokenProvider({ siteKey: '0x4AAAA…' }), // invisible bot check
 });
 
 // fetch
@@ -27,8 +27,8 @@ const api = axios.create({ baseURL: 'https://api.example.com' });
 attachShieldToAxios(api, shield, axios.getAdapter);
 ```
 
-Your server must verify the signatures. A ready-made Go middleware is included:
-`go get github.com/karammm/request-shield/server/go`.
+Your server must verify the signatures: [`@request-shield/server`](https://www.npmjs.com/package/@request-shield/server)
+for Node/Express/Bun/Deno/Workers, or the Go middleware `go get github.com/karammm/request-shield/server/go@latest`.
 
 Using a framework? See [`@request-shield/angular`](https://www.npmjs.com/package/@request-shield/angular) and
 [`@request-shield/react`](https://www.npmjs.com/package/@request-shield/react).

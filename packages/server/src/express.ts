@@ -12,6 +12,7 @@
  * Inside protected routes: req.body (parsed JSON, or text), req.rawBody (exact bytes), req.shieldSession.
  */
 import type { ShieldRequest, ShieldServer } from './index.js';
+import { corsHeaders, type CorsOptions } from './cors.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Req = any;
@@ -103,4 +104,23 @@ export function expressShield(shield: ShieldServer, options: { maxBodyBytes?: nu
   };
 
   return { register, protect };
+}
+
+/**
+ * CORS for Express with the shield headers already allowed/exposed.
+ *   app.use(expressCors({ allowedOrigins: ['https://app.example.com'] }));
+ */
+export function expressCors(options: CorsOptions) {
+  return (req: Req, res: Res, next: Next) => {
+    const { preflight, headers } = corsHeaders(req.method, req.headers.origin, req.headers['access-control-request-method'], options);
+    for (const [k, v] of Object.entries(headers)) {
+      if (k === 'Vary') res.setHeader('Vary', [res.getHeader('Vary'), v].filter(Boolean).join(', '));
+      else res.setHeader(k, v);
+    }
+    if (preflight) {
+      res.statusCode = 204;
+      return res.end();
+    }
+    next();
+  };
 }

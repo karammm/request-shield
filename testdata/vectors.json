@@ -1,0 +1,66 @@
+{
+  "description": "request-shield RS1 signing test vectors. The key is a throwaway TEST key; never use it for anything else.",
+  "publicKey": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "mW_UgFgPZ_zyVOsJRG6RKopHrtU1KpG8va1GZm2hzas",
+    "y": "_wyinIREOQbfYjvlJSBvSSQSxU5Ll3VODF99ELZXoWs"
+  },
+  "vectors": [
+    {
+      "name": "GET with query, empty body",
+      "method": "GET",
+      "pathAndQuery": "/api/users?page=2&sort=-name",
+      "bodyBase64": "",
+      "timestamp": "1800000000000",
+      "nonce": "6Ez-CgpFn02U-Lx31v0Cng",
+      "bodyHash": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "canonical": "RS1\nGET\n/api/users?page=2&sort=-name\n1800000000000\n6Ez-CgpFn02U-Lx31v0Cng\n47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "y6xamZqtywezo34yaKWu24wwmuJDw5UjUo1ALUmTLgzC6S3GqJ6sb_u8Txr3qzUv1jifNK5gmI4jcuk4irWIqA"
+    },
+    {
+      "name": "POST JSON with unicode",
+      "method": "POST",
+      "pathAndQuery": "/api/transfer",
+      "bodyBase64": "eyJ0byI6Inpvw6siLCJhbW91bnQiOjEwMCwibm90ZSI6IuKckyDDvG7Dr2PDuGTDqSJ9",
+      "timestamp": "1800000000001",
+      "nonce": "5760x8gifxtzIJCwERTz0g",
+      "bodyHash": "SXO8Eu94OWX69lxbsLWXkmdbZVaQLNapQd3Fx4maAi4",
+      "canonical": "RS1\nPOST\n/api/transfer\n1800000000001\n5760x8gifxtzIJCwERTz0g\nSXO8Eu94OWX69lxbsLWXkmdbZVaQLNapQd3Fx4maAi4",
+      "signature": "Xa__YywmQtT_GokOcggX-KGNjyLiY4X1fL-NKbRd93HMBVeF5hcVpQXEFJzg1QXdSoMtJBGKn8DQNU4G_kDkpg"
+    },
+    {
+      "name": "lowercase method is uppercased",
+      "method": "put",
+      "pathAndQuery": "/api/items/42",
+      "bodyBase64": "cGxhaW4gdGV4dCBib2R5",
+      "timestamp": "1800000000002",
+      "nonce": "cZytuCJuM6Ityy5b6PK80A",
+      "bodyHash": "n8XZDJlf2suC4stFQCXhaaW5TQzTEFHSPoLVEzgxHag",
+      "canonical": "RS1\nPUT\n/api/items/42\n1800000000002\ncZytuCJuM6Ityy5b6PK80A\nn8XZDJlf2suC4stFQCXhaaW5TQzTEFHSPoLVEzgxHag",
+      "signature": "pxfuiC9RQgrLywPlxXIMho7-7s4A-PVgXRJCET12-LuKm300qukdGES8CTVSB4mgfbIVssDdUZ4Icnr3V8QY8g"
+    },
+    {
+      "name": "percent-encoded path and query",
+      "method": "DELETE",
+      "pathAndQuery": "/api/a%20b/c?q=%E2%9C%93&x=1+2",
+      "bodyBase64": "",
+      "timestamp": "1800000000003",
+      "nonce": "zoQzH5DY7uIgED-xHPxoNg",
+      "bodyHash": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "canonical": "RS1\nDELETE\n/api/a%20b/c?q=%E2%9C%93&x=1+2\n1800000000003\nzoQzH5DY7uIgED-xHPxoNg\n47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "signature": "0wQkazO6sOLzXNNtBEX9IIdcUtoH_6kaxnZ2lXLdE6E07I-_7Xh5vhkky_MaSo1gT1X0q5b3R9fYg1yzE5vtDA"
+    },
+    {
+      "name": "binary body",
+      "method": "POST",
+      "pathAndQuery": "/api/upload",
+      "bodyBase64": "AAEC/v8KDQ==",
+      "timestamp": "1800000000004",
+      "nonce": "R2-dvFPCXPa-VdzKOtnjAQ",
+      "bodyHash": "i4zz2QD7oNRV6FPjVeIK4yKC9viidCsWiNQrC3BxSZE",
+      "canonical": "RS1\nPOST\n/api/upload\n1800000000004\nR2-dvFPCXPa-VdzKOtnjAQ\ni4zz2QD7oNRV6FPjVeIK4yKC9viidCsWiNQrC3BxSZE",
+      "signature": "41WVafOMV035FJCy-OZaj2Ous3dasDjEZzF92r8btM-ZotHDtMJvuWtPztBDTZ3JN44ICbKoSldfW3aIQJ_0Fw"
+    }
+  ]
+}
