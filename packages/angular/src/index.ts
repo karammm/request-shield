@@ -40,7 +40,8 @@ export const requestShieldInterceptor: HttpInterceptorFn = (req, next) => {
     defer(() => client.signRequest(req.method, url, serialized)).pipe(
       switchMap((signed) => {
         const setHeaders: Record<string, string> = { ...signed.headers };
-        const ct = contentType ?? signed.contentType;
+        // FormData: only the signer knows the multipart boundary, so its Content-Type always wins.
+        const ct = signed.forceContentType ? signed.contentType : (contentType ?? signed.contentType);
         if (ct && signed.body !== undefined) setHeaders['Content-Type'] = ct;
         return next(req.clone({ setHeaders, body: signed.body ?? null })).pipe(
           catchError((err: unknown) => {

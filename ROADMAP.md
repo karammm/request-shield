@@ -20,11 +20,18 @@ Release checklist: bump all 4 packages to 0.2.0 (and `^0.2.0` core ranges) → C
 `@request-shield/server` is new, so **publish it once by hand** (`npm run publish:npm` in Terminal) and add its
 trusted publisher → re-check the other 3 trusted publishers (they expire after 2 unused days) → push tag `v0.2.0`.
 
-## Later (0.3+)
+## 0.3.0: File uploads + frameworks
+
+| | Item |
+|---|---|
+| ✅ | Sign `FormData` / multipart uploads (client encoder; server parsing in every adapter) |
+| ✅ | Fastify, Hono and NestJS adapters |
+| ✅ | Go examples for chi, echo, gin, plus a `shieldtest` package |
+
+## Later (0.4+)
 
 - **Mobile attestation**: verifiers for Apple App Attest and Google Play Integrity, plus a React Native / Flutter signing client.
+- **Built-in rate limiting** for `/shield/register` and per session (the main defense against hand-harvested Turnstile tokens).
 - **Key rotation**: rotate the session key without a full re-registration.
-- **FormData / file uploads**: sign multipart bodies (hash per part, or a separate signed upload URL flow).
-- **Framework adapters**: Fastify, Hono, NestJS guard; Go: chi / gin / echo examples.
 - **Observability**: rejection metrics (OpenTelemetry), a dashboard recipe for spotting replay attempts.
 - **Proof-of-work fallback** for sites that can't use Turnstile.

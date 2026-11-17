@@ -34,7 +34,9 @@ export function createShieldFetch(client: ShieldClient, baseFetch?: typeof fetch
       const signed = await client.signRequest(method, url, body);
       const headers = new Headers(baseHeaders);
       for (const [k, v] of Object.entries(signed.headers)) headers.set(k, v);
-      if (signed.contentType && !headers.has('content-type')) headers.set('content-type', signed.contentType);
+      if (signed.contentType && (signed.forceContentType || !headers.has('content-type'))) {
+        headers.set('content-type', signed.contentType);
+      }
 
       const res = await f(url.href, { ...baseInit, ...init, method, headers, body: signed.body });
       if (!isRetry && res.status === 401 && isRetryableShieldError(res.headers.get(SHIELD_ERROR_HEADER))) {

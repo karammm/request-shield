@@ -1,6 +1,6 @@
 {
   "name": "@request-shield/server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Verify request-shield signatures on Node, Express, Bun, Deno and Cloudflare Workers. Rejects replayed, tampered and unsigned requests.",
   "keywords": [
     "express",
@@ -10,7 +10,12 @@
     "deno",
     "api-security",
     "request-signing",
-    "anti-replay"
+    "anti-replay",
+    "hono",
+    "fastify",
+    "nestjs",
+    "file-upload",
+    "multipart"
   ],
   "author": "karammm",
   "license": "MIT",
@@ -38,6 +43,18 @@
     "./redis": {
       "types": "./dist/redis.d.ts",
       "import": "./dist/redis.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "import": "./dist/hono.js"
+    },
+    "./fastify": {
+      "types": "./dist/fastify.d.ts",
+      "import": "./dist/fastify.js"
+    },
+    "./nestjs": {
+      "types": "./dist/nestjs.d.ts",
+      "import": "./dist/nestjs.js"
     }
   },
   "files": [
@@ -53,7 +70,15 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@request-shield/core": "^0.2.0"
+    "@request-shield/core": "^0.3.0"
+  },
+  "peerDependencies": {
+    "@nestjs/common": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "@nestjs/common": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public"

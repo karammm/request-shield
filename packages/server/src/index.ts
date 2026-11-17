@@ -84,7 +84,14 @@ export interface ShieldServerConfig {
 }
 
 export type VerifyResult =
-  | { ok: true; session: StoredSession; body: Uint8Array }
+  | {
+      ok: true;
+      session: StoredSession;
+      /** The exact request body bytes (the stream has been read). */
+      body: Uint8Array;
+      /** Parse a multipart/form-data or urlencoded body (file uploads). */
+      formData(): Promise<FormData>;
+    }
   | { ok: false; code: ShieldErrorCode; reason: string; response: Response };
 
 export class MemoryShieldStore implements ShieldStore {
@@ -323,8 +330,16 @@ export class ShieldServer {
     if (!(await this.cfg.store.useNonce(session.id, nonce, 2 * this.cfg.maxClockSkewMs))) {
       return this.reject(request, 'replay', 'this exact request was already used');
     }
-    return { ok: true, session, body };
+    const contentType = request.headers.get('content-type') ?? '';
+    return { ok: true, session, body, formData: () => parseFormData(body, contentType) };
   }
+}
+
+/** Parse multipart/form-data or application/x-www-form-urlencoded bytes into FormData (uses the platform parser). */
+export function parseFormData(body: Uint8Array, contentType: string): Promise<FormData> {
+  const copy = new Uint8Array(body.byteLength); // real copy (Buffer#slice would not copy)
+  copy.set(body);
+  return new Response(copy, { headers: { 'content-type': contentType } }).formData();
 }
 
 function importKey(jwk: PublicKeyJwk): Promise<CryptoKey> {

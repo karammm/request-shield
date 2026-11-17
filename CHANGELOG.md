@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0
+
+**File uploads**
+- `FormData` bodies are now signed, file contents included. The client encodes multipart itself, byte-for-byte like browsers (verified against the platform's own encoder), and sets the matching `Content-Type`, even if the caller set a wrong one. Works with fetch, axios and Angular `HttpClient` unchanged.
+- Server: `verify()` results have `formData()`. Express, Fastify and NestJS put fields in `req.body` and files in `req.files` (web `File` objects). Go's `r.FormFile` works as before.
+- New `encodeMultipart()` and `parseFormData()` helpers.
+
+**Frameworks**
+- `@request-shield/server/fastify`: `fastifyShield()` (`register`, scoped `protect` plugin) and `fastifyCors()`.
+- `@request-shield/server/hono`: `honoShield()` and `honoCors()`; body reading in handlers still works.
+- `@request-shield/server/nestjs`: `ShieldGuard` (global or per controller, with `exclude`), for Express and Fastify platforms.
+- Go: tested examples for **chi**, **echo v5** and **gin** (`server/go/examples`, a separate module).
+- Go: new `shieldtest` package to register and send signed requests from Go tests.
+
+**Fixes**
+- Express adapter: bodies that arrive as a Node `Buffer` (`express.raw()`, `express.json({ verify })`, NestJS `rawBody`) failed verification, because `Buffer#slice()` doesn't copy and the whole shared memory pool was hashed. The adapter now copies exactly the body bytes. If you used one of those setups with 0.2.0, upgrade.
+
+**Docs**
+- README explains why forged `Origin`/`User-Agent` headers (e.g. from Postman) are stopped by the bot check, not by the Origin check, with test results, and the remaining manual-token risk.
+
 ## 0.2.0
 
 **New: `@request-shield/server`**: verify signatures on Node 20+, Express, Bun, Deno and Cloudflare Workers.

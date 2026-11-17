@@ -41,11 +41,19 @@ try {
   assert.deepEqual(echo.received, { user: 'ü', items: [1, 2] });
   console.log('  ✓ Angular POST object body (JSON content-type preserved)');
 
+  const form = new FormData();
+  form.append('caption', 'from angular');
+  form.append('photo', new File([new Uint8Array([1, 2, 3, 13, 10, 255])], 'a.bin', { type: 'application/octet-stream' }));
+  const up = await firstValueFrom(http.post(`${API}/api/upload`, form));
+  assert.deepEqual(up.fields, { caption: ['from angular'] });
+  assert.equal(up.files.photo.size, 6);
+  console.log('  ✓ Angular FormData upload');
+
   const client = env.get(REQUEST_SHIELD);
   (await client.getSession()).sessionId = 'revoked';
   await firstValueFrom(http.get(`${API}/api/hello`));
   assert.notEqual((await client.getSession()).sessionId, 'revoked');
   console.log('  ✓ Angular re-register + retry on rejected session');
 
-  console.log('\nangular: 3 passed');
+  console.log('\nangular: 4 passed');
 } finally { server.kill(); }

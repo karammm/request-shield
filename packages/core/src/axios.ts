@@ -31,7 +31,7 @@ export function attachShieldToAxios(
 
     const signed = await client.signRequest(config.method ?? 'get', url, config.data as SignableBody);
     for (const [k, v] of Object.entries(signed.headers)) setHeader(config.headers, k, v);
-    if (signed.contentType && !getHeader(config.headers, 'content-type')) {
+    if (signed.contentType && (signed.forceContentType || !getHeader(config.headers, 'content-type'))) {
       setHeader(config.headers, 'Content-Type', signed.contentType);
     }
     config.data = signed.body;

@@ -131,6 +131,43 @@ try {
     assert.deepEqual(post.data.received, { hello: 'world' });
   });
 
+  const fileBytes = new Uint8Array(4096).map((_, i) => (i * 7) % 256);
+  const sha = async (u8) => Buffer.from(await crypto.subtle.digest('SHA-256', u8)).toString('hex');
+  const makeForm = () => {
+    const form = new FormData();
+    form.append('caption', 'holiday ✓');
+    form.append('photo', new File([fileBytes], 'beach.jpg', { type: 'image/jpeg' }));
+    return form;
+  };
+
+  await test('file upload (FormData) is signed and parsed by Go ParseMultipartForm', async () => {
+    const res = await sfetch(`${API}/api/upload`, { method: 'POST', body: makeForm() });
+    assert.equal(res.status, 200, await res.clone().text());
+    const out = await res.json();
+    assert.deepEqual(out.fields, { caption: ['holiday ✓'] });
+    assert.deepEqual(out.files.photo, { filename: 'beach.jpg', type: 'image/jpeg', size: 4096, sha256: await sha(fileBytes) });
+  });
+
+  await test('upload: a wrong Content-Type set by the caller is overridden with the signed boundary', async () => {
+    const res = await sfetch(`${API}/api/upload`, { method: 'POST', body: makeForm(), headers: { 'Content-Type': 'multipart/form-data' } });
+    assert.equal(res.status, 200, await res.clone().text());
+  });
+
+  await test('upload: swapping the file after signing is rejected (signature)', async () => {
+    const s = await client.signRequest('POST', `${API}/api/upload`, makeForm());
+    const evil = new Uint8Array(s.body);
+    evil[evil.length - 100] ^= 0xff; // flip one byte inside the file
+    const res = await fetch(`${API}/api/upload`, { method: 'POST', headers: { ...s.headers, 'Content-Type': s.contentType }, body: evil });
+    assert.equal(res.headers.get('x-shield-error'), 'signature');
+  });
+
+  await test('axios: FormData upload', async () => {
+    const api = axios.create({ baseURL: API, headers: { 'User-Agent': 'node' } });
+    attachShieldToAxios(api, new ShieldClient({ apiBase: API, fetch: browserFetch, store: new MemorySessionStore() }), axios.getAdapter);
+    const res = await api.post('/api/upload', makeForm());
+    assert.equal(res.data.files.photo.sha256, await sha(fileBytes));
+  });
+
   await test('requests to other origins are not signed', async () => {
     assert.equal(client.shouldSign('https://evil.example.com/api/hello'), false);
     assert.equal(client.shouldSign(`${API}/shield/register`), false);

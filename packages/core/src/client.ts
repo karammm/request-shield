@@ -1,4 +1,5 @@
 import { defaultSessionStore, type SessionStore, type ShieldSession } from './store.js';
+import { encodeMultipart } from './multipart.js';
 
 export const SHIELD_HEADERS = {
   session: 'X-Shield-Session',
@@ -23,6 +24,7 @@ export type SignableBody =
   | ArrayBufferView
   | Blob
   | URLSearchParams
+  | FormData
   | null
   | undefined;
 
@@ -54,8 +56,13 @@ export interface SignedRequest {
   headers: Record<string, string>;
   /** Exactly the bytes that were signed. Send this as the request body. */
   body: string | ArrayBuffer | undefined;
-  /** Content-Type implied by the original body (URLSearchParams / Blob), if any. */
+  /** Content-Type implied by the original body (URLSearchParams / Blob / FormData), if any. */
   contentType?: string;
+  /**
+   * True when `contentType` must replace any Content-Type already on the request.
+   * Set for FormData, whose multipart boundary only the signer knows.
+   */
+  forceContentType?: boolean;
 }
 
 export class ShieldError extends Error {
@@ -100,6 +107,7 @@ interface NormalizedBody {
   bytes: Uint8Array<ArrayBuffer>;
   body: string | ArrayBuffer | undefined;
   contentType?: string;
+  forceContentType?: boolean;
 }
 
 async function normalizeBody(body: SignableBody): Promise<NormalizedBody> {
@@ -115,12 +123,16 @@ async function normalizeBody(body: SignableBody): Promise<NormalizedBody> {
     copy.set(new Uint8Array(body.buffer, body.byteOffset, body.byteLength));
     return { bytes: copy, body: copy.buffer };
   }
+  if (typeof FormData !== 'undefined' && body instanceof FormData) {
+    const { body: bytes, contentType } = await encodeMultipart(body);
+    return { bytes, body: bytes.buffer, contentType, forceContentType: true };
+  }
   if (typeof Blob !== 'undefined' && body instanceof Blob) {
     const buf = await body.arrayBuffer();
     return { bytes: new Uint8Array(buf), body: buf, contentType: body.type || undefined };
   }
   throw new ShieldError(
-    'request-shield: unsupported body type (FormData / streams cannot be signed; send JSON, text, bytes or a Blob)',
+    'request-shield: unsupported body type (streams cannot be signed; send JSON, text, bytes, a Blob or FormData)',
     'unsupported_body',
   );
 }
@@ -249,6 +261,7 @@ export class ShieldClient {
       },
       body: normalized.body,
       contentType: normalized.contentType,
+      forceContentType: normalized.forceContentType,
     };
   }
 }

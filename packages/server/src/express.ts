@@ -3,16 +3,19 @@
  *
  *   import express from 'express';
  *   import { createShieldServer } from '@request-shield/server';
- *   import { expressShield } from '@request-shield/server/express';
+ *   import { expressShield, expressCors } from '@request-shield/server/express';
  *
  *   const shield = expressShield(createShieldServer({ allowedOrigins: [...], verifyAttestation }));
+ *   app.use(expressCors({ allowedOrigins: [...] }));
  *   app.post('/shield/register', shield.register);
- *   app.use('/api', shield.protect);   // mount BEFORE express.json(); it parses JSON for you
+ *   app.use('/api', shield.protect);   // mount BEFORE express.json(); it parses the body for you
  *
- * Inside protected routes: req.body (parsed JSON, or text), req.rawBody (exact bytes), req.shieldSession.
+ * Inside protected routes: req.body (parsed JSON, form fields, or text), req.files (uploads, as web File objects),
+ * req.rawBody (exact bytes), req.shieldSession.
  */
-import type { ShieldRequest, ShieldServer } from './index.js';
+import type { ShieldServer } from './index.js';
 import { corsHeaders, type CorsOptions } from './cors.js';
+import { decodeBody, readStream, toNodeBuffer, toShieldRequest } from './node.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Req = any;
@@ -20,7 +23,7 @@ type Res = any;
 type Next = (err?: unknown) => void;
 
 async function readBody(req: Req, limit: number): Promise<Uint8Array> {
-  if (req.rawBody instanceof Uint8Array) return req.rawBody;
+  if (req.rawBody instanceof Uint8Array) return req.rawBody; // NestJS rawBody, or express.json({ verify })
   if (req.body instanceof Uint8Array) return req.body; // express.raw()
   if (req._body || req.readableEnded) {
     throw new Error(
@@ -28,36 +31,11 @@ async function readBody(req: Req, limit: number): Promise<Uint8Array> {
         'or use express.json({ verify: (req, _res, buf) => { req.rawBody = buf } }).',
     );
   }
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > limit) break;
-    chunks.push(chunk);
-  }
-  const out = new Uint8Array(size);
-  let offset = 0;
-  for (const c of chunks) {
-    out.set(c, offset);
-    offset += c.length;
-  }
-  return out;
+  return readStream(req, limit);
 }
 
-function toShieldRequest(req: Req, body: Uint8Array): ShieldRequest {
-  const headers = new Headers();
-  for (const [k, v] of Object.entries(req.headers as Record<string, string | string[] | undefined>)) {
-    if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
-  }
-  // originalUrl keeps the full path even when the middleware is mounted under a prefix.
-  const path = req.originalUrl ?? req.url;
-  return {
-    method: req.method,
-    url: `http://${req.headers.host ?? 'localhost'}${path}`,
-    headers,
-    arrayBuffer: async () => body.slice().buffer as ArrayBuffer,
-  };
-}
+/** originalUrl keeps the full path even when the middleware is mounted under a prefix. */
+const pathOf = (req: Req) => req.originalUrl ?? req.url;
 
 async function send(res: Res, response: Response) {
   res.statusCode = response.status;
@@ -66,11 +44,12 @@ async function send(res: Res, response: Response) {
 }
 
 export function expressShield(shield: ShieldServer, options: { maxBodyBytes?: number } = {}) {
-  const limit = (options.maxBodyBytes ?? 10 * 1024 * 1024) + 1;
+  const limit = options.maxBodyBytes ?? 10 * 1024 * 1024;
 
   const register = async (req: Req, res: Res, next: Next) => {
     try {
-      await send(res, await shield.register(toShieldRequest(req, await readBody(req, 64 * 1024))));
+      const body = await readBody(req, 64 * 1024);
+      await send(res, await shield.register(toShieldRequest(req.method, pathOf(req), req.headers, body)));
     } catch (e) {
       next(e);
     }
@@ -79,23 +58,20 @@ export function expressShield(shield: ShieldServer, options: { maxBodyBytes?: nu
   const protect = async (req: Req, res: Res, next: Next) => {
     if (req.method === 'OPTIONS') return next();
     try {
-      const result = await shield.verify(toShieldRequest(req, await readBody(req, limit)));
+      const bytes = await readBody(req, limit);
+      const result = await shield.verify(toShieldRequest(req.method, pathOf(req), req.headers, bytes));
       if (!result.ok) return send(res, result.response);
 
-      const B = (globalThis as any).Buffer;
-      req.rawBody = B ? B.from(result.body) : result.body;
+      req.rawBody = toNodeBuffer(result.body);
       req.shieldSession = result.session;
       req._body = true; // tell body-parser the body is already handled
-      const text = new TextDecoder().decode(result.body);
-      if (result.body.length && /json/i.test(req.headers['content-type'] ?? '')) {
-        try {
-          req.body = JSON.parse(text);
-        } catch {
-          res.statusCode = 400;
-          return res.end('invalid JSON');
-        }
-      } else {
-        req.body = result.body.length ? text : undefined;
+      try {
+        const decoded = await decodeBody(result.body, String(req.headers['content-type'] ?? ''), result.formData);
+        req.body = decoded.body;
+        if (decoded.files) req.files = decoded.files;
+      } catch {
+        res.statusCode = 400;
+        return res.end('invalid request body');
       }
       next();
     } catch (e) {
