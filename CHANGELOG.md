@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+Package metadata only, no code changes.
+- npm descriptions and keywords now cover what 0.3.0 added: Fastify, Hono and NestJS adapters, and signed file uploads.
+
 ## 0.3.0
 
 **File uploads**

@@ -1,12 +1,14 @@
 {
   "name": "@request-shield/react",
-  "version": "0.3.0",
-  "description": "React provider and useShieldFetch hook that sign every API request, so copied requests replayed from cURL/Postman are rejected.",
+  "version": "0.3.1",
+  "description": "React provider and useShieldFetch hook that sign every API request, file uploads included, so requests copied into cURL/Postman are rejected.",
   "keywords": [
     "react",
     "hooks",
     "api-security",
-    "request-signing"
+    "request-signing",
+    "anti-replay",
+    "file-upload"
   ],
   "author": "karammm",
   "license": "MIT",
@@ -38,7 +40,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@request-shield/core": "^0.3.0"
+    "@request-shield/core": "^0.3.1"
   },
   "peerDependencies": {
     "react": ">=17"

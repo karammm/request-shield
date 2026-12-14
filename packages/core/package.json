@@ -1,13 +1,17 @@
 {
   "name": "@request-shield/core",
-  "version": "0.3.0",
-  "description": "Stop API requests from being replayed or forged with cURL/Postman: signs every request with a browser key that cannot be exported. Works with fetch and axios.",
+  "version": "0.3.1",
+  "description": "Sign every API request, including FormData file uploads, with a browser key that cannot be exported, so requests copied into cURL/Postman are rejected. Works with fetch and axios.",
   "keywords": [
     "webcrypto",
     "request-signing",
     "api-security",
     "anti-replay",
-    "bot-protection"
+    "bot-protection",
+    "fetch",
+    "axios",
+    "file-upload",
+    "turnstile"
   ],
   "author": "karammm",
   "license": "MIT",

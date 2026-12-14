@@ -1,7 +1,7 @@
 {
   "name": "@request-shield/server",
-  "version": "0.3.0",
-  "description": "Verify request-shield signatures on Node, Express, Bun, Deno and Cloudflare Workers. Rejects replayed, tampered and unsigned requests.",
+  "version": "0.3.1",
+  "description": "Verify request-shield signatures in Express, Fastify, Hono, NestJS, Bun, Deno and Cloudflare Workers. Rejects replayed, tampered and unsigned requests, file uploads included, with a Redis store for multi-instance setups.",
   "keywords": [
     "express",
     "middleware",
@@ -70,7 +70,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@request-shield/core": "^0.3.0"
+    "@request-shield/core": "^0.3.1"
   },
   "peerDependencies": {
     "@nestjs/common": ">=9"
